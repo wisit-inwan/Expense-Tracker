@@ -4,8 +4,10 @@ import { format } from "date-fns";
 import { motion, AnimatePresence } from "framer-motion";
 import { CategoryIcon } from "@/components/category-icon";
 import { TransactionType, AccountType } from "@/lib/types";
-import { ArrowLeftRight } from "lucide-react";
+import { ArrowLeftRight, Download } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Button } from "@/components/ui/button";
+import { useToast } from "@/hooks/use-toast";
 
 const ACCOUNT_ICONS_SM: Record<AccountType, React.ReactNode> = {
   cash:    <span className="text-[11px] leading-none">💵</span>,
@@ -26,8 +28,31 @@ const ACCOUNT_COLORS: Record<AccountType, string> = {
 const formatCurrency = (amount: number) =>
   `฿${amount.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
+function exportCSV(rows: ReturnType<typeof useTransactions>["transactions"]) {
+  const ACCOUNT_LABEL: Record<AccountType, string> = { cash: "Cash", ewallet: "E-Wallet", bank: "Bank" };
+  const header = ["Date", "Type", "Description", "Category", "Account", "To Account", "Amount (THB)"];
+  const lines = rows.map((t) => [
+    format(new Date(t.date), "yyyy-MM-dd"),
+    t.type,
+    `"${t.description.replace(/"/g, '""')}"`,
+    t.category ?? "",
+    ACCOUNT_LABEL[t.account],
+    t.toAccount ? ACCOUNT_LABEL[t.toAccount] : "",
+    t.type === "expense" ? -t.amount : t.amount,
+  ].join(","));
+  const csv = [header.join(","), ...lines].join("\n");
+  const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
+  const url  = URL.createObjectURL(blob);
+  const a    = document.createElement("a");
+  a.href     = url;
+  a.download = `transactions_${format(new Date(), "yyyyMMdd")}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
 export default function History() {
   const { transactions } = useTransactions();
+  const { toast } = useToast();
   const [typeFilter, setTypeFilter]       = useState<TransactionType | "all">("all");
   const [categoryFilter, setCategoryFilter] = useState<string>("all");
   const [accountFilter, setAccountFilter] = useState<AccountType | "all">("all");
@@ -65,8 +90,24 @@ export default function History() {
 
   return (
     <div className="p-6 space-y-6">
-      <header>
+      <header className="flex items-center justify-between">
         <h1 className="text-2xl font-bold tracking-tight text-foreground">History</h1>
+        <Button
+          variant="outline"
+          size="sm"
+          className="gap-1.5 rounded-xl text-xs"
+          onClick={() => {
+            if (filteredTransactions.length === 0) {
+              toast({ title: "Nothing to export", description: "No transactions match the current filters." });
+              return;
+            }
+            exportCSV(filteredTransactions);
+            toast({ title: "Downloaded!", description: `${filteredTransactions.length} transaction${filteredTransactions.length !== 1 ? "s" : ""} exported as CSV.` });
+          }}
+        >
+          <Download className="w-3.5 h-3.5" />
+          Export CSV
+        </Button>
       </header>
 
       {/* Summary bar */}
