@@ -6,6 +6,7 @@ import NotFound from "@/pages/not-found";
 import Dashboard from "@/pages/dashboard";
 import AddTransaction from "@/pages/add-transaction";
 import History from "@/pages/history";
+import Transfer from "@/pages/transfer";
 import { Layout } from "@/components/layout";
 import { TransactionProvider } from "@/lib/store";
 
@@ -16,6 +17,7 @@ function Router() {
     <Switch>
       <Route path="/" component={Dashboard} />
       <Route path="/add" component={AddTransaction} />
+      <Route path="/transfer" component={Transfer} />
       <Route path="/history" component={History} />
       <Route component={NotFound} />
     </Switch>

@@ -1,4 +1,4 @@
-export type TransactionType = 'income' | 'expense';
+export type TransactionType = 'income' | 'expense' | 'transfer';
 
 export type AccountType = 'cash' | 'ewallet' | 'bank';
 
@@ -12,9 +12,10 @@ export interface Transaction {
   type: TransactionType;
   amount: number;
   description: string;
-  category: Category;
+  category?: Category;
   date: string;
   account: AccountType;
+  toAccount?: AccountType; // only for type === 'transfer'
 }
 
 export const ACCOUNT_LABELS: Record<AccountType, string> = {

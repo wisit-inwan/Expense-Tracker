@@ -5,7 +5,7 @@ import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from "recharts";
 import { CategoryIcon } from "@/components/category-icon";
 import { format } from "date-fns";
 import { motion } from "framer-motion";
-import { Banknote, Smartphone, Building2 } from "lucide-react";
+import { Banknote, Smartphone, Building2, ArrowLeftRight } from "lucide-react";
 import { AccountType } from "@/lib/types";
 
 const COLORS = [
@@ -20,6 +20,16 @@ const ACCOUNT_ICONS: Record<AccountType, React.ReactNode> = {
   cash:    <Banknote className="w-4 h-4" />,
   ewallet: <Smartphone className="w-4 h-4" />,
   bank:    <Building2 className="w-4 h-4" />,
+};
+
+const ACCOUNT_ICONS_SM: Record<AccountType, React.ReactNode> = {
+  cash:    <Banknote className="w-3 h-3" />,
+  ewallet: <Smartphone className="w-3 h-3" />,
+  bank:    <Building2 className="w-3 h-3" />,
+};
+
+const ACCOUNT_LABELS: Record<AccountType, string> = {
+  cash: "Cash", ewallet: "E-Wallet", bank: "Bank",
 };
 
 const ACCOUNT_COLORS: Record<AccountType, string> = {
@@ -37,7 +47,7 @@ export default function Dashboard() {
   const expenseByCategory = useMemo(() => {
     const expenses = transactions.filter((t) => t.type === "expense");
     const grouped = expenses.reduce((acc, t) => {
-      acc[t.category] = (acc[t.category] || 0) + t.amount;
+      acc[t.category!] = (acc[t.category!] || 0) + t.amount;
       return acc;
     }, {} as Record<string, number>);
     return Object.entries(grouped)
@@ -147,22 +157,42 @@ export default function Dashboard() {
               data-testid={`row-transaction-${t.id}`}
             >
               <div className="flex items-center gap-3">
-                <div className={`p-2 rounded-xl ${t.type === "income" ? "bg-emerald-100 text-emerald-600 dark:bg-emerald-900/30 dark:text-emerald-400" : "bg-secondary text-primary"}`}>
-                  <CategoryIcon category={t.category} className="w-5 h-5" />
-                </div>
+                {t.type === "transfer" ? (
+                  <div className="p-2 rounded-xl bg-primary/10 text-primary">
+                    <ArrowLeftRight className="w-5 h-5" />
+                  </div>
+                ) : (
+                  <div className={`p-2 rounded-xl ${t.type === "income" ? "bg-emerald-100 text-emerald-600 dark:bg-emerald-900/30 dark:text-emerald-400" : "bg-secondary text-primary"}`}>
+                    <CategoryIcon category={t.category!} className="w-5 h-5" />
+                  </div>
+                )}
                 <div>
                   <p className="font-medium text-sm text-foreground">{t.description}</p>
                   <div className="flex items-center gap-1.5 mt-0.5">
-                    <span className={`inline-flex items-center gap-1 text-[10px] font-medium px-1.5 py-0.5 rounded-full ${ACCOUNT_COLORS[t.account]}`}>
-                      {ACCOUNT_ICONS[t.account]}
-                      {t.account === "ewallet" ? "E-Wallet" : t.account === "bank" ? "Bank" : "Cash"}
-                    </span>
+                    {t.type === "transfer" && t.toAccount ? (
+                      <span className="inline-flex items-center gap-1 text-[10px] font-medium px-1.5 py-0.5 rounded-full bg-primary/10 text-primary">
+                        {ACCOUNT_ICONS_SM[t.account]}
+                        {ACCOUNT_LABELS[t.account]}
+                        <ArrowLeftRight className="w-2.5 h-2.5" />
+                        {ACCOUNT_ICONS_SM[t.toAccount]}
+                        {ACCOUNT_LABELS[t.toAccount]}
+                      </span>
+                    ) : (
+                      <span className={`inline-flex items-center gap-1 text-[10px] font-medium px-1.5 py-0.5 rounded-full ${ACCOUNT_COLORS[t.account]}`}>
+                        {ACCOUNT_ICONS_SM[t.account]}
+                        {ACCOUNT_LABELS[t.account]}
+                      </span>
+                    )}
                     <p className="text-xs text-muted-foreground">{format(new Date(t.date), "MMM d")}</p>
                   </div>
                 </div>
               </div>
-              <p className={`font-semibold text-sm ${t.type === "income" ? "text-emerald-600 dark:text-emerald-400" : "text-foreground"}`}>
-                {t.type === "income" ? "+" : "-"}{formatCurrency(t.amount)}
+              <p className={`font-semibold text-sm ${
+                t.type === "income" ? "text-emerald-600 dark:text-emerald-400"
+                : t.type === "transfer" ? "text-primary"
+                : "text-foreground"
+              }`}>
+                {t.type === "income" ? "+" : t.type === "transfer" ? "" : "-"}{formatCurrency(t.amount)}
               </p>
             </motion.div>
           ))}

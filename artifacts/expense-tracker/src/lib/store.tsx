@@ -38,21 +38,24 @@ export function TransactionProvider({ children }: { children: ReactNode }) {
 
   const accountBalances = useMemo<AccountBalance[]>(() => {
     return ACCOUNT_CONFIG.map(({ account, label }) => {
-      const result = transactions
-        .filter((t) => t.account === account)
-        .reduce(
-          (acc, t) => {
-            if (t.type === "income") {
-              acc.income += t.amount;
-              acc.balance += t.amount;
-            } else {
-              acc.expense += t.amount;
-              acc.balance -= t.amount;
-            }
-            return acc;
-          },
-          { income: 0, expense: 0, balance: 0 }
-        );
+      const result = transactions.reduce(
+        (acc, t) => {
+          if (t.type === "income" && t.account === account) {
+            acc.income += t.amount;
+            acc.balance += t.amount;
+          } else if (t.type === "expense" && t.account === account) {
+            acc.expense += t.amount;
+            acc.balance -= t.amount;
+          } else if (t.type === "transfer") {
+            // Deduct from source account
+            if (t.account === account) acc.balance -= t.amount;
+            // Credit to destination account
+            if (t.toAccount === account) acc.balance += t.amount;
+          }
+          return acc;
+        },
+        { income: 0, expense: 0, balance: 0 }
+      );
       return { account, label, ...result };
     });
   }, [transactions]);

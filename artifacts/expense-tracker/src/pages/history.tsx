@@ -4,19 +4,17 @@ import { format } from "date-fns";
 import { motion, AnimatePresence } from "framer-motion";
 import { CategoryIcon } from "@/components/category-icon";
 import { TransactionType, AccountType } from "@/lib/types";
-import { Banknote, Smartphone, Building2 } from "lucide-react";
+import { Banknote, Smartphone, Building2, ArrowLeftRight } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
-const ACCOUNT_ICONS: Record<AccountType, React.ReactNode> = {
+const ACCOUNT_ICONS_SM: Record<AccountType, React.ReactNode> = {
   cash:    <Banknote className="w-3 h-3" />,
   ewallet: <Smartphone className="w-3 h-3" />,
   bank:    <Building2 className="w-3 h-3" />,
 };
 
 const ACCOUNT_LABELS: Record<AccountType, string> = {
-  cash:    "Cash",
-  ewallet: "E-Wallet",
-  bank:    "Bank",
+  cash: "Cash", ewallet: "E-Wallet", bank: "Bank",
 };
 
 const ACCOUNT_COLORS: Record<AccountType, string> = {
@@ -30,7 +28,7 @@ const formatCurrency = (amount: number) =>
 
 export default function History() {
   const { transactions } = useTransactions();
-  const [typeFilter, setTypeFilter] = useState<TransactionType | "all">("all");
+  const [typeFilter, setTypeFilter]       = useState<TransactionType | "all">("all");
   const [categoryFilter, setCategoryFilter] = useState<string>("all");
   const [accountFilter, setAccountFilter] = useState<AccountType | "all">("all");
 
@@ -39,7 +37,9 @@ export default function History() {
       .filter((t) => {
         const matchType     = typeFilter === "all"     || t.type     === typeFilter;
         const matchCategory = categoryFilter === "all" || t.category === categoryFilter;
-        const matchAccount  = accountFilter === "all"  || t.account  === accountFilter;
+        const matchAccount  = accountFilter === "all"
+          || t.account === accountFilter
+          || (t.type === "transfer" && t.toAccount === accountFilter);
         return matchType && matchCategory && matchAccount;
       })
       .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
@@ -49,7 +49,7 @@ export default function History() {
     return filteredTransactions.reduce(
       (acc, t) => {
         if (t.type === "income") acc.totalIncome += t.amount;
-        else acc.totalExpense += t.amount;
+        else if (t.type === "expense") acc.totalExpense += t.amount;
         return acc;
       },
       { totalIncome: 0, totalExpense: 0 }
@@ -57,7 +57,9 @@ export default function History() {
   }, [filteredTransactions]);
 
   const categories = useMemo(() => {
-    const cats = new Set(transactions.map((t) => t.category));
+    const cats = new Set(
+      transactions.filter((t) => t.category).map((t) => t.category!)
+    );
     return Array.from(cats);
   }, [transactions]);
 
@@ -95,6 +97,7 @@ export default function History() {
             <SelectItem value="all">All Types</SelectItem>
             <SelectItem value="income">Income</SelectItem>
             <SelectItem value="expense">Expense</SelectItem>
+            <SelectItem value="transfer">Transfer</SelectItem>
           </SelectContent>
         </Select>
 
@@ -147,25 +150,50 @@ export default function History() {
                 data-testid={`row-transaction-${t.id}`}
               >
                 <div className="flex items-center gap-3">
-                  <div className={`p-2 rounded-xl ${t.type === "income" ? "bg-emerald-100 text-emerald-600 dark:bg-emerald-900/30 dark:text-emerald-400" : "bg-secondary text-primary"}`}>
-                    <CategoryIcon category={t.category} className="w-5 h-5" />
-                  </div>
+                  {t.type === "transfer" ? (
+                    <div className="p-2 rounded-xl bg-primary/10 text-primary">
+                      <ArrowLeftRight className="w-5 h-5" />
+                    </div>
+                  ) : (
+                    <div className={`p-2 rounded-xl ${t.type === "income" ? "bg-emerald-100 text-emerald-600 dark:bg-emerald-900/30 dark:text-emerald-400" : "bg-secondary text-primary"}`}>
+                      <CategoryIcon category={t.category!} className="w-5 h-5" />
+                    </div>
+                  )}
+
                   <div>
                     <p className="font-medium text-sm text-foreground">{t.description}</p>
                     <div className="flex items-center gap-1.5 mt-0.5">
-                      <span
-                        className={`inline-flex items-center gap-1 text-[10px] font-medium px-1.5 py-0.5 rounded-full ${ACCOUNT_COLORS[t.account]}`}
-                        data-testid={`badge-account-${t.id}`}
-                      >
-                        {ACCOUNT_ICONS[t.account]}
-                        {ACCOUNT_LABELS[t.account]}
-                      </span>
+                      {t.type === "transfer" && t.toAccount ? (
+                        <span
+                          className="inline-flex items-center gap-1 text-[10px] font-medium px-1.5 py-0.5 rounded-full bg-primary/10 text-primary"
+                          data-testid={`badge-account-${t.id}`}
+                        >
+                          {ACCOUNT_ICONS_SM[t.account]}
+                          {ACCOUNT_LABELS[t.account]}
+                          <ArrowLeftRight className="w-2.5 h-2.5" />
+                          {ACCOUNT_ICONS_SM[t.toAccount]}
+                          {ACCOUNT_LABELS[t.toAccount]}
+                        </span>
+                      ) : (
+                        <span
+                          className={`inline-flex items-center gap-1 text-[10px] font-medium px-1.5 py-0.5 rounded-full ${ACCOUNT_COLORS[t.account]}`}
+                          data-testid={`badge-account-${t.id}`}
+                        >
+                          {ACCOUNT_ICONS_SM[t.account]}
+                          {ACCOUNT_LABELS[t.account]}
+                        </span>
+                      )}
                       <p className="text-xs text-muted-foreground">{format(new Date(t.date), "MMM d, yyyy")}</p>
                     </div>
                   </div>
                 </div>
-                <p className={`font-semibold text-sm ${t.type === "income" ? "text-emerald-600 dark:text-emerald-400" : "text-foreground"}`}>
-                  {t.type === "income" ? "+" : "-"}{formatCurrency(t.amount)}
+
+                <p className={`font-semibold text-sm ${
+                  t.type === "income"   ? "text-emerald-600 dark:text-emerald-400"
+                  : t.type === "transfer" ? "text-primary"
+                  : "text-foreground"
+                }`}>
+                  {t.type === "income" ? "+" : t.type === "transfer" ? "" : "-"}{formatCurrency(t.amount)}
                 </p>
               </motion.div>
             ))
