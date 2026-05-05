@@ -8,6 +8,7 @@ import AddTransaction from "@/pages/add-transaction";
 import History from "@/pages/history";
 import Transfer from "@/pages/transfer";
 import Budget from "@/pages/budget";
+import Monthly from "@/pages/monthly";
 import { Layout } from "@/components/layout";
 import { TransactionProvider } from "@/lib/store";
 
@@ -21,6 +22,7 @@ function Router() {
       <Route path="/transfer" component={Transfer} />
       <Route path="/history" component={History} />
       <Route path="/budget" component={Budget} />
+      <Route path="/monthly" component={Monthly} />
       <Route component={NotFound} />
     </Switch>
   );

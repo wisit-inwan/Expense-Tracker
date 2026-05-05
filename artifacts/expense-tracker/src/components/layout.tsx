@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from "react";
 import { Link, useLocation } from "wouter";
-import { Home, Plus, History, X, ArrowLeftRight, PiggyBank, Target } from "lucide-react";
+import { Home, Plus, History, X, ArrowLeftRight, Target, BarChart2 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useTransactions } from "@/lib/store";
 
@@ -168,6 +168,21 @@ export function Layout({ children }: { children: React.ReactNode }) {
               >
                 <History className="w-5 h-5" />
                 <span className="text-[10px] font-medium">History</span>
+              </div>
+            </Link>
+          </li>
+
+          {/* Monthly Trends */}
+          <li>
+            <Link href="/monthly">
+              <div
+                className={`flex flex-col items-center gap-1 p-2 rounded-xl transition-colors ${
+                  location === "/monthly" ? "text-primary" : "text-muted-foreground hover:text-foreground"
+                }`}
+                data-testid="nav-monthly"
+              >
+                <BarChart2 className="w-5 h-5" />
+                <span className="text-[10px] font-medium">Trends</span>
               </div>
             </Link>
           </li>
