@@ -5,7 +5,6 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import * as z from "zod";
 import { format } from "date-fns";
-import { Banknote, Smartphone, Building2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Form,
@@ -39,9 +38,9 @@ const INCOME_CATEGORIES: IncomeCategory[] = ["Salary", "Freelance", "Investment"
 const EXPENSE_CATEGORIES: ExpenseCategory[] = ["Food", "Transport", "Shopping", "Entertainment", "Health", "Bills", "Education", "Other"];
 
 const ACCOUNTS: { value: AccountType; label: string; icon: React.ReactNode }[] = [
-  { value: "cash",    label: "Cash",     icon: <Banknote className="w-4 h-4" /> },
-  { value: "ewallet", label: "E-Wallet", icon: <Smartphone className="w-4 h-4" /> },
-  { value: "bank",    label: "Bank",     icon: <Building2 className="w-4 h-4" /> },
+  { value: "cash",    label: "Cash",     icon: <span className="text-xl leading-none">💵</span> },
+  { value: "ewallet", label: "E-Wallet", icon: <span className="text-xl leading-none">📱</span> },
+  { value: "bank",    label: "Bank",     icon: <span className="text-xl leading-none">🏦</span> },
 ];
 
 export default function AddTransaction() {

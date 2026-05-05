@@ -4,13 +4,13 @@ import { format } from "date-fns";
 import { motion, AnimatePresence } from "framer-motion";
 import { CategoryIcon } from "@/components/category-icon";
 import { TransactionType, AccountType } from "@/lib/types";
-import { Banknote, Smartphone, Building2, ArrowLeftRight } from "lucide-react";
+import { ArrowLeftRight } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 const ACCOUNT_ICONS_SM: Record<AccountType, React.ReactNode> = {
-  cash:    <Banknote className="w-3 h-3" />,
-  ewallet: <Smartphone className="w-3 h-3" />,
-  bank:    <Building2 className="w-3 h-3" />,
+  cash:    <span className="text-[11px] leading-none">💵</span>,
+  ewallet: <span className="text-[11px] leading-none">📱</span>,
+  bank:    <span className="text-[11px] leading-none">🏦</span>,
 };
 
 const ACCOUNT_LABELS: Record<AccountType, string> = {

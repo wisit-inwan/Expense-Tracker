@@ -5,7 +5,7 @@ import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from "recharts";
 import { CategoryIcon } from "@/components/category-icon";
 import { format } from "date-fns";
 import { motion } from "framer-motion";
-import { Banknote, Smartphone, Building2, ArrowLeftRight } from "lucide-react";
+import { ArrowLeftRight } from "lucide-react";
 import { AccountType } from "@/lib/types";
 
 const COLORS = [
@@ -17,15 +17,15 @@ const COLORS = [
 ];
 
 const ACCOUNT_ICONS: Record<AccountType, React.ReactNode> = {
-  cash:    <Banknote className="w-4 h-4" />,
-  ewallet: <Smartphone className="w-4 h-4" />,
-  bank:    <Building2 className="w-4 h-4" />,
+  cash:    <span className="text-base leading-none">💵</span>,
+  ewallet: <span className="text-base leading-none">📱</span>,
+  bank:    <span className="text-base leading-none">🏦</span>,
 };
 
 const ACCOUNT_ICONS_SM: Record<AccountType, React.ReactNode> = {
-  cash:    <Banknote className="w-3 h-3" />,
-  ewallet: <Smartphone className="w-3 h-3" />,
-  bank:    <Building2 className="w-3 h-3" />,
+  cash:    <span className="text-[11px] leading-none">💵</span>,
+  ewallet: <span className="text-[11px] leading-none">📱</span>,
+  bank:    <span className="text-[11px] leading-none">🏦</span>,
 };
 
 const ACCOUNT_LABELS: Record<AccountType, string> = {

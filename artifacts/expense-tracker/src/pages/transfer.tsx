@@ -5,7 +5,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import * as z from "zod";
 import { format } from "date-fns";
-import { Banknote, Smartphone, Building2, ArrowRight } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Form,
@@ -33,9 +33,9 @@ const formSchema = z
   });
 
 const ACCOUNTS: { value: AccountType; label: string; icon: React.ReactNode; color: string }[] = [
-  { value: "cash",    label: "Cash",     icon: <Banknote className="w-5 h-5" />,    color: "border-amber-400 bg-amber-50 text-amber-700 dark:bg-amber-900/20 dark:text-amber-400" },
-  { value: "ewallet", label: "E-Wallet", icon: <Smartphone className="w-5 h-5" />,  color: "border-violet-400 bg-violet-50 text-violet-700 dark:bg-violet-900/20 dark:text-violet-400" },
-  { value: "bank",    label: "Bank",     icon: <Building2 className="w-5 h-5" />,   color: "border-sky-400 bg-sky-50 text-sky-700 dark:bg-sky-900/20 dark:text-sky-400" },
+  { value: "cash",    label: "Cash",     icon: <span className="text-2xl leading-none">💵</span>, color: "border-amber-400 bg-amber-50 text-amber-700 dark:bg-amber-900/20 dark:text-amber-400" },
+  { value: "ewallet", label: "E-Wallet", icon: <span className="text-2xl leading-none">📱</span>, color: "border-violet-400 bg-violet-50 text-violet-700 dark:bg-violet-900/20 dark:text-violet-400" },
+  { value: "bank",    label: "Bank",     icon: <span className="text-2xl leading-none">🏦</span>, color: "border-sky-400 bg-sky-50 text-sky-700 dark:bg-sky-900/20 dark:text-sky-400" },
 ];
 
 function AccountSelector({
