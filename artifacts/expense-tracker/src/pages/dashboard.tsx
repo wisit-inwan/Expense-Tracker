@@ -115,16 +115,16 @@ export default function Dashboard() {
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground">Expenses by Category</CardTitle>
           </CardHeader>
-          <CardContent>
-            <div className="h-[200px] w-full">
+          <CardContent className="space-y-4">
+            <div className="h-[180px] w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
                   <Pie
                     data={expenseByCategory}
                     cx="50%"
                     cy="50%"
-                    innerRadius={60}
-                    outerRadius={80}
+                    innerRadius={55}
+                    outerRadius={75}
                     paddingAngle={2}
                     dataKey="value"
                     stroke="none"
@@ -139,6 +139,24 @@ export default function Dashboard() {
                   />
                 </PieChart>
               </ResponsiveContainer>
+            </div>
+
+            {/* Legend */}
+            <div className="grid grid-cols-2 gap-x-4 gap-y-2">
+              {expenseByCategory.map((entry, index) => {
+                const totalExpense = expenseByCategory.reduce((s, e) => s + e.value, 0);
+                const pct = totalExpense > 0 ? Math.round((entry.value / totalExpense) * 100) : 0;
+                return (
+                  <div key={entry.name} className="flex items-center gap-2 min-w-0">
+                    <span
+                      className="w-2.5 h-2.5 rounded-full shrink-0"
+                      style={{ backgroundColor: COLORS[index % COLORS.length] }}
+                    />
+                    <span className="text-xs text-foreground font-medium truncate">{entry.name}</span>
+                    <span className="text-xs text-muted-foreground ml-auto shrink-0">{pct}%</span>
+                  </div>
+                );
+              })}
             </div>
           </CardContent>
         </Card>
