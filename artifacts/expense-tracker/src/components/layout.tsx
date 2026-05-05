@@ -1,16 +1,19 @@
 import React, { useState, useRef, useEffect } from "react";
 import { Link, useLocation } from "wouter";
-import { Home, Plus, History, ArrowLeftRight, X } from "lucide-react";
+import { Home, Plus, History, X, ArrowLeftRight, PiggyBank, Target } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
+import { useTransactions } from "@/lib/store";
 
 export function Layout({ children }: { children: React.ReactNode }) {
   const [location] = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
+  const { currentMonthSpending } = useTransactions();
 
-  useEffect(() => {
-    setMenuOpen(false);
-  }, [location]);
+  // count categories that are over budget or near budget
+  const alertCount = currentMonthSpending.filter((c) => c.limit && c.pct >= 70).length;
+
+  useEffect(() => { setMenuOpen(false); }, [location]);
 
   useEffect(() => {
     function handleClickOutside(e: MouseEvent) {
@@ -53,6 +56,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
       </AnimatePresence>
 
       <nav className="fixed bottom-0 left-0 right-0 max-w-md mx-auto bg-card border-t border-border px-6 py-3 pb-safe z-50">
+
         {/* Pop-up action menu */}
         <AnimatePresence>
           {menuOpen && (
@@ -66,7 +70,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 <Link href="/transfer">
                   <div
                     data-testid="nav-transfer"
-                    className="flex items-center gap-2 bg-card shadow-lg border border-border px-5 py-3 rounded-2xl text-sm font-medium text-foreground hover:bg-secondary transition-colors"
+                    className="flex items-center gap-2 bg-card shadow-lg border border-border px-5 py-3 rounded-2xl text-sm font-medium text-foreground hover:bg-secondary transition-colors whitespace-nowrap"
                   >
                     <ArrowLeftRight className="w-4 h-4 text-primary" />
                     Transfer
@@ -82,7 +86,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 <Link href="/add">
                   <div
                     data-testid="nav-add-transaction"
-                    className="flex items-center gap-2 bg-card shadow-lg border border-border px-5 py-3 rounded-2xl text-sm font-medium text-foreground hover:bg-secondary transition-colors"
+                    className="flex items-center gap-2 bg-card shadow-lg border border-border px-5 py-3 rounded-2xl text-sm font-medium text-foreground hover:bg-secondary transition-colors whitespace-nowrap"
                   >
                     <Plus className="w-4 h-4 text-primary" />
                     Add Transaction
@@ -94,6 +98,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
         </AnimatePresence>
 
         <ul className="flex justify-between items-center">
+          {/* Dashboard */}
           <li>
             <Link href="/">
               <div
@@ -102,35 +107,57 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 }`}
                 data-testid="nav-dashboard"
               >
-                <Home className="w-6 h-6" />
-                <span className="text-[10px] font-medium">Dashboard</span>
+                <Home className="w-5 h-5" />
+                <span className="text-[10px] font-medium">Home</span>
               </div>
             </Link>
           </li>
 
+          {/* Budget */}
+          <li>
+            <Link href="/budget">
+              <div
+                className={`relative flex flex-col items-center gap-1 p-2 rounded-xl transition-colors ${
+                  location === "/budget" ? "text-primary" : "text-muted-foreground hover:text-foreground"
+                }`}
+                data-testid="nav-budget"
+              >
+                <Target className="w-5 h-5" />
+                {alertCount > 0 && (
+                  <span className="absolute top-1 right-1 w-2 h-2 rounded-full bg-destructive" />
+                )}
+                <span className="text-[10px] font-medium">Budget</span>
+              </div>
+            </Link>
+          </li>
+
+          {/* Center + button */}
           <li className="-mt-6">
             <button
               type="button"
               data-testid="nav-add"
               onClick={() => setMenuOpen((v) => !v)}
               className={`p-4 rounded-full shadow-lg transition-all active:scale-95 ${
-                menuOpen ? "bg-foreground text-background" : "bg-primary text-primary-foreground hover:bg-primary/90"
+                menuOpen
+                  ? "bg-foreground text-background"
+                  : "bg-primary text-primary-foreground hover:bg-primary/90"
               }`}
             >
               <AnimatePresence mode="wait" initial={false}>
                 {menuOpen ? (
                   <motion.span key="x" initial={{ rotate: -90, opacity: 0 }} animate={{ rotate: 0, opacity: 1 }} exit={{ rotate: 90, opacity: 0 }} transition={{ duration: 0.15 }}>
-                    <X className="w-7 h-7" />
+                    <X className="w-6 h-6" />
                   </motion.span>
                 ) : (
                   <motion.span key="plus" initial={{ rotate: 90, opacity: 0 }} animate={{ rotate: 0, opacity: 1 }} exit={{ rotate: -90, opacity: 0 }} transition={{ duration: 0.15 }}>
-                    <Plus className="w-7 h-7" />
+                    <Plus className="w-6 h-6" />
                   </motion.span>
                 )}
               </AnimatePresence>
             </button>
           </li>
 
+          {/* History */}
           <li>
             <Link href="/history">
               <div
@@ -139,7 +166,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 }`}
                 data-testid="nav-history"
               >
-                <History className="w-6 h-6" />
+                <History className="w-5 h-5" />
                 <span className="text-[10px] font-medium">History</span>
               </div>
             </Link>

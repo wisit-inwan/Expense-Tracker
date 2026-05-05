@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useMemo, ReactNode } from "react";
-import { Transaction, AccountType } from "./types";
+import { Transaction, AccountType, ExpenseCategory, BudgetLimits } from "./types";
 import { initialTransactions } from "./mock-data";
 
 export interface AccountBalance {
@@ -10,11 +10,21 @@ export interface AccountBalance {
   balance: number;
 }
 
+export interface CategorySpending {
+  category: ExpenseCategory;
+  spent: number;
+  limit: number | undefined;
+  pct: number; // 0–100+
+}
+
 interface TransactionContextType {
   transactions: Transaction[];
   addTransaction: (transaction: Omit<Transaction, "id">) => void;
   accountBalances: AccountBalance[];
   totalBalance: number;
+  budgets: BudgetLimits;
+  setBudget: (category: ExpenseCategory, limit: number | undefined) => void;
+  currentMonthSpending: CategorySpending[];
 }
 
 const TransactionContext = createContext<TransactionContextType | undefined>(undefined);
@@ -25,15 +35,38 @@ const ACCOUNT_CONFIG: { account: AccountType; label: string }[] = [
   { account: "bank",    label: "Bank" },
 ];
 
+const DEFAULT_BUDGETS: BudgetLimits = {
+  Food:          3000,
+  Transport:     1000,
+  Shopping:      5000,
+  Entertainment: 2000,
+  Health:        1500,
+  Bills:         3000,
+  Education:     3000,
+};
+
+const EXPENSE_CATEGORIES: ExpenseCategory[] = [
+  "Food", "Transport", "Shopping", "Entertainment", "Health", "Bills", "Education", "Other",
+];
+
 export function TransactionProvider({ children }: { children: ReactNode }) {
   const [transactions, setTransactions] = useState<Transaction[]>(initialTransactions);
+  const [budgets, setBudgets] = useState<BudgetLimits>(DEFAULT_BUDGETS);
 
   const addTransaction = (transaction: Omit<Transaction, "id">) => {
-    const newTransaction: Transaction = {
-      ...transaction,
-      id: Math.random().toString(36).substring(2, 9),
-    };
-    setTransactions((prev) => [newTransaction, ...prev]);
+    setTransactions((prev) => [
+      { ...transaction, id: Math.random().toString(36).substring(2, 9) },
+      ...prev,
+    ]);
+  };
+
+  const setBudget = (category: ExpenseCategory, limit: number | undefined) => {
+    setBudgets((prev) => {
+      const next = { ...prev };
+      if (limit === undefined) delete next[category];
+      else next[category] = limit;
+      return next;
+    });
   };
 
   const accountBalances = useMemo<AccountBalance[]>(() => {
@@ -47,9 +80,7 @@ export function TransactionProvider({ children }: { children: ReactNode }) {
             acc.expense += t.amount;
             acc.balance -= t.amount;
           } else if (t.type === "transfer") {
-            // Deduct from source account
             if (t.account === account) acc.balance -= t.amount;
-            // Credit to destination account
             if (t.toAccount === account) acc.balance += t.amount;
           }
           return acc;
@@ -65,8 +96,36 @@ export function TransactionProvider({ children }: { children: ReactNode }) {
     [accountBalances]
   );
 
+  const currentMonthSpending = useMemo<CategorySpending[]>(() => {
+    const now = new Date();
+    const year = now.getFullYear();
+    const month = now.getMonth();
+
+    const spent: Partial<Record<ExpenseCategory, number>> = {};
+    for (const t of transactions) {
+      if (t.type !== "expense" || !t.category) continue;
+      const d = new Date(t.date);
+      if (d.getFullYear() !== year || d.getMonth() !== month) continue;
+      const cat = t.category as ExpenseCategory;
+      spent[cat] = (spent[cat] ?? 0) + t.amount;
+    }
+
+    return EXPENSE_CATEGORIES.map((category) => {
+      const s = spent[category] ?? 0;
+      const limit = budgets[category];
+      return {
+        category,
+        spent: s,
+        limit,
+        pct: limit ? Math.min((s / limit) * 100, 999) : 0,
+      };
+    });
+  }, [transactions, budgets]);
+
   return (
-    <TransactionContext.Provider value={{ transactions, addTransaction, accountBalances, totalBalance }}>
+    <TransactionContext.Provider
+      value={{ transactions, addTransaction, accountBalances, totalBalance, budgets, setBudget, currentMonthSpending }}
+    >
       {children}
     </TransactionContext.Provider>
   );

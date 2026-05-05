@@ -7,6 +7,12 @@ export type ExpenseCategory = 'Food' | 'Transport' | 'Shopping' | 'Entertainment
 
 export type Category = IncomeCategory | ExpenseCategory;
 
+export const EXPENSE_CATEGORIES: ExpenseCategory[] = [
+  'Food', 'Transport', 'Shopping', 'Entertainment', 'Health', 'Bills', 'Education', 'Other',
+];
+
+export type BudgetLimits = Partial<Record<ExpenseCategory, number>>;
+
 export interface Transaction {
   id: string;
   type: TransactionType;
@@ -15,7 +21,7 @@ export interface Transaction {
   category?: Category;
   date: string;
   account: AccountType;
-  toAccount?: AccountType; // only for type === 'transfer'
+  toAccount?: AccountType;
 }
 
 export const ACCOUNT_LABELS: Record<AccountType, string> = {
