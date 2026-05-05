@@ -5,8 +5,9 @@ import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from "recharts";
 import { CategoryIcon } from "@/components/category-icon";
 import { format } from "date-fns";
 import { motion } from "framer-motion";
-import { ArrowLeftRight } from "lucide-react";
+import { ArrowLeftRight, LogOut } from "lucide-react";
 import { AccountType } from "@/lib/types";
+import { useClerk, useUser } from "@clerk/react";
 
 const COLORS = [
   "hsl(var(--chart-1))",
@@ -43,6 +44,8 @@ const formatCurrency = (amount: number) =>
 
 export default function Dashboard() {
   const { transactions, accountBalances, totalBalance } = useTransactions();
+  const { signOut } = useClerk();
+  const { user } = useUser();
 
   const expenseByCategory = useMemo(() => {
     const expenses = transactions.filter((t) => t.type === "expense");
@@ -60,6 +63,25 @@ export default function Dashboard() {
   return (
     <div className="p-6 space-y-6">
       <header className="mb-2">
+        <div className="flex items-center justify-between mb-3">
+          <div className="flex items-center gap-2">
+            <div className="w-8 h-8 rounded-full bg-primary/15 flex items-center justify-center">
+              <span className="text-xs font-bold text-primary">
+                {user?.firstName?.[0] ?? user?.emailAddresses?.[0]?.emailAddress?.[0]?.toUpperCase() ?? "U"}
+              </span>
+            </div>
+            <p className="text-sm font-medium text-foreground">
+              Hi, {user?.firstName ?? user?.emailAddresses?.[0]?.emailAddress?.split("@")[0] ?? "there"} 👋
+            </p>
+          </div>
+          <button
+            onClick={() => signOut({ redirectUrl: import.meta.env.BASE_URL || "/" })}
+            className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-destructive transition-colors px-2 py-1.5 rounded-lg hover:bg-destructive/10"
+          >
+            <LogOut className="w-3.5 h-3.5" />
+            Sign out
+          </button>
+        </div>
         <p className="text-sm font-medium text-muted-foreground uppercase tracking-wider mb-1">Total Balance</p>
         <h1 className="text-4xl font-bold tracking-tight text-foreground" data-testid="text-total-balance">
           {formatCurrency(totalBalance)}

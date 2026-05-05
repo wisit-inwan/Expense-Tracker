@@ -100,10 +100,10 @@ export function Layout({ children }: { children: React.ReactNode }) {
         <ul className="flex justify-between items-center">
           {/* Dashboard */}
           <li>
-            <Link href="/">
+            <Link href="/dashboard">
               <div
                 className={`flex flex-col items-center gap-1 p-2 rounded-xl transition-colors ${
-                  location === "/" ? "text-primary" : "text-muted-foreground hover:text-foreground"
+                  location === "/dashboard" ? "text-primary" : "text-muted-foreground hover:text-foreground"
                 }`}
                 data-testid="nav-dashboard"
               >
