@@ -137,7 +137,7 @@ export default function Transfer() {
         }`}>
           {fromAccount
             ? ACCOUNTS.find((a) => a.value === fromAccount)!.icon
-            : <Banknote className="w-5 h-5 opacity-30" />}
+            : <span className="text-2xl opacity-30">💵</span>}
           <span className="text-xs font-medium">
             {fromAccount ? ACCOUNTS.find((a) => a.value === fromAccount)!.label : "From"}
           </span>
@@ -148,7 +148,7 @@ export default function Transfer() {
         }`}>
           {toAccount
             ? ACCOUNTS.find((a) => a.value === toAccount)!.icon
-            : <Building2 className="w-5 h-5 opacity-30" />}
+            : <span className="text-2xl opacity-30">🏦</span>}
           <span className="text-xs font-medium">
             {toAccount ? ACCOUNTS.find((a) => a.value === toAccount)!.label : "To"}
           </span>
