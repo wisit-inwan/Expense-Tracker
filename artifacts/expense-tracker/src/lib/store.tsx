@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useMemo, ReactNode } from "react";
-import { Transaction, AccountType, ExpenseCategory, BudgetLimits } from "./types";
+import { Transaction, AccountType, ExpenseCategory, BudgetLimits, CustomCategory } from "./types";
 import { initialTransactions } from "./mock-data";
 
 export interface AccountBalance {
@@ -14,7 +14,7 @@ export interface CategorySpending {
   category: ExpenseCategory;
   spent: number;
   limit: number | undefined;
-  pct: number; // 0–100+
+  pct: number;
 }
 
 interface TransactionContextType {
@@ -25,6 +25,8 @@ interface TransactionContextType {
   budgets: BudgetLimits;
   setBudget: (category: ExpenseCategory, limit: number | undefined) => void;
   currentMonthSpending: CategorySpending[];
+  customCategories: CustomCategory[];
+  addCustomCategory: (cat: Omit<CustomCategory, "id">) => void;
 }
 
 const TransactionContext = createContext<TransactionContextType | undefined>(undefined);
@@ -45,13 +47,14 @@ const DEFAULT_BUDGETS: BudgetLimits = {
   Education:     3000,
 };
 
-const EXPENSE_CATEGORIES: ExpenseCategory[] = [
+const BUILT_IN_EXPENSE_CATEGORIES: ExpenseCategory[] = [
   "Food", "Transport", "Shopping", "Entertainment", "Health", "Bills", "Education", "Other",
 ];
 
 export function TransactionProvider({ children }: { children: ReactNode }) {
   const [transactions, setTransactions] = useState<Transaction[]>(initialTransactions);
   const [budgets, setBudgets] = useState<BudgetLimits>(DEFAULT_BUDGETS);
+  const [customCategories, setCustomCategories] = useState<CustomCategory[]>([]);
 
   const addTransaction = (transaction: Omit<Transaction, "id">) => {
     setTransactions((prev) => [
@@ -67,6 +70,13 @@ export function TransactionProvider({ children }: { children: ReactNode }) {
       else next[category] = limit;
       return next;
     });
+  };
+
+  const addCustomCategory = (cat: Omit<CustomCategory, "id">) => {
+    setCustomCategories((prev) => [
+      ...prev,
+      { ...cat, id: Math.random().toString(36).substring(2, 9) },
+    ]);
   };
 
   const accountBalances = useMemo<AccountBalance[]>(() => {
@@ -101,30 +111,29 @@ export function TransactionProvider({ children }: { children: ReactNode }) {
     const year = now.getFullYear();
     const month = now.getMonth();
 
-    const spent: Partial<Record<ExpenseCategory, number>> = {};
+    const spent: Partial<Record<string, number>> = {};
     for (const t of transactions) {
       if (t.type !== "expense" || !t.category) continue;
       const d = new Date(t.date);
       if (d.getFullYear() !== year || d.getMonth() !== month) continue;
-      const cat = t.category as ExpenseCategory;
-      spent[cat] = (spent[cat] ?? 0) + t.amount;
+      spent[t.category] = (spent[t.category] ?? 0) + t.amount;
     }
 
-    return EXPENSE_CATEGORIES.map((category) => {
+    return BUILT_IN_EXPENSE_CATEGORIES.map((category) => {
       const s = spent[category] ?? 0;
       const limit = budgets[category];
-      return {
-        category,
-        spent: s,
-        limit,
-        pct: limit ? Math.min((s / limit) * 100, 999) : 0,
-      };
+      return { category, spent: s, limit, pct: limit ? Math.min((s / limit) * 100, 999) : 0 };
     });
   }, [transactions, budgets]);
 
   return (
     <TransactionContext.Provider
-      value={{ transactions, addTransaction, accountBalances, totalBalance, budgets, setBudget, currentMonthSpending }}
+      value={{
+        transactions, addTransaction,
+        accountBalances, totalBalance,
+        budgets, setBudget, currentMonthSpending,
+        customCategories, addCustomCategory,
+      }}
     >
       {children}
     </TransactionContext.Provider>

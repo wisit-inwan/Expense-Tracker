@@ -5,6 +5,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import * as z from "zod";
 import { format } from "date-fns";
+import { Plus, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Form,
@@ -22,6 +23,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
 import { IncomeCategory, ExpenseCategory, AccountType } from "@/lib/types";
 
@@ -43,10 +50,132 @@ const ACCOUNTS: { value: AccountType; label: string; icon: React.ReactNode }[] =
   { value: "bank",    label: "Bank",     icon: <span className="text-xl leading-none">🏦</span> },
 ];
 
+const EMOJI_OPTIONS = [
+  "🎮","🚀","🎸","🍕","🏋️","🎨","🐾","🌿","🏠","✈️",
+  "🛁","💊","👗","🍺","🎁","🔧","🛒","💰","🌟","🎯",
+  "🏆","📷","🎭","🌮","🧴","💎","🚗","🎵","🐶","🌊",
+  "🧘","🎪","🛍️","🍰","🎂","🧃","🏄","🎲","🧩","🏕️",
+];
+
+function NewCategoryDialog({
+  open,
+  onClose,
+  defaultType,
+  onSave,
+}: {
+  open: boolean;
+  onClose: () => void;
+  defaultType: "income" | "expense";
+  onSave: (name: string) => void;
+}) {
+  const [name, setName] = useState("");
+  const [emoji, setEmoji] = useState("🌟");
+  const [catType, setCatType] = useState<"income" | "expense" | "both">(defaultType);
+  const { addCustomCategory } = useTransactions();
+  const { toast } = useToast();
+
+  function handleSave() {
+    const trimmed = name.trim();
+    if (!trimmed) return;
+    addCustomCategory({ name: trimmed, emoji, type: catType });
+    toast({ title: "Category created", description: `"${trimmed}" has been added.` });
+    onSave(trimmed);
+    setName("");
+    setEmoji("🌟");
+    onClose();
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={(v) => { if (!v) onClose(); }}>
+      <DialogContent className="max-w-sm rounded-2xl p-6 gap-0">
+        <DialogHeader className="mb-4">
+          <DialogTitle className="text-lg font-bold">New Category</DialogTitle>
+        </DialogHeader>
+
+        <div className="space-y-5">
+          {/* Preview */}
+          <div className="flex items-center gap-3 bg-secondary/60 rounded-xl p-3">
+            <span className="text-3xl">{emoji}</span>
+            <span className="text-base font-semibold text-foreground">{name || "Category name"}</span>
+          </div>
+
+          {/* Name */}
+          <div className="space-y-1.5">
+            <label className="text-sm font-medium text-foreground">Name</label>
+            <Input
+              autoFocus
+              placeholder="e.g. Gym, Pet, Travel…"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              onKeyDown={(e) => { if (e.key === "Enter") handleSave(); }}
+              className="h-11"
+              data-testid="input-category-name"
+            />
+          </div>
+
+          {/* Type */}
+          <div className="space-y-1.5">
+            <label className="text-sm font-medium text-foreground">Use for</label>
+            <div className="flex bg-secondary p-1 rounded-xl">
+              {(["expense", "income", "both"] as const).map((t) => (
+                <button
+                  key={t}
+                  type="button"
+                  onClick={() => setCatType(t)}
+                  className={`flex-1 py-1.5 text-xs font-medium rounded-lg capitalize transition-all ${
+                    catType === t
+                      ? "bg-background text-foreground shadow-sm"
+                      : "text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  {t === "both" ? "Both" : t === "income" ? "Income" : "Expense"}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Emoji picker */}
+          <div className="space-y-1.5">
+            <label className="text-sm font-medium text-foreground">Icon</label>
+            <div className="grid grid-cols-8 gap-1.5 max-h-40 overflow-y-auto pr-1">
+              {EMOJI_OPTIONS.map((e) => (
+                <button
+                  key={e}
+                  type="button"
+                  onClick={() => setEmoji(e)}
+                  className={`text-xl p-1.5 rounded-lg transition-all ${
+                    emoji === e
+                      ? "bg-primary/15 ring-2 ring-primary scale-110"
+                      : "hover:bg-secondary"
+                  }`}
+                  data-testid={`emoji-option-${e}`}
+                >
+                  {e}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <Button
+            onClick={handleSave}
+            disabled={!name.trim()}
+            className="w-full h-11 font-semibold rounded-xl"
+            data-testid="button-save-category"
+          >
+            <Check className="w-4 h-4 mr-1.5" />
+            Save Category
+          </Button>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 export default function AddTransaction() {
-  const { addTransaction } = useTransactions();
+  const { addTransaction, customCategories } = useTransactions();
   const [, setLocation] = useLocation();
   const { toast } = useToast();
+  const [dialogOpen, setDialogOpen] = useState(false);
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -61,14 +190,18 @@ export default function AddTransaction() {
   });
 
   const type = form.watch("type");
-  const categories = type === "income" ? INCOME_CATEGORIES : EXPENSE_CATEGORIES;
+
+  const builtInCategories = type === "income" ? INCOME_CATEGORIES : EXPENSE_CATEGORIES;
+  const customForType = customCategories.filter(
+    (c) => c.type === type || c.type === "both"
+  );
 
   function onSubmit(values: z.infer<typeof formSchema>) {
     addTransaction({
       type: values.type,
       amount: values.amount,
       description: values.description,
-      category: values.category as any,
+      category: values.category,
       account: values.account,
       date: new Date(values.date).toISOString(),
     });
@@ -90,6 +223,7 @@ export default function AddTransaction() {
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
 
+          {/* Income / Expense toggle */}
           <FormField
             control={form.control}
             name="type"
@@ -125,6 +259,7 @@ export default function AddTransaction() {
             )}
           />
 
+          {/* Amount */}
           <FormField
             control={form.control}
             name="amount"
@@ -139,6 +274,7 @@ export default function AddTransaction() {
             )}
           />
 
+          {/* Description */}
           <FormField
             control={form.control}
             name="description"
@@ -153,6 +289,7 @@ export default function AddTransaction() {
             )}
           />
 
+          {/* Account selector */}
           <FormField
             control={form.control}
             name="account"
@@ -182,6 +319,7 @@ export default function AddTransaction() {
             )}
           />
 
+          {/* Category + date row */}
           <div className="grid grid-cols-2 gap-4">
             <FormField
               control={form.control}
@@ -196,12 +334,34 @@ export default function AddTransaction() {
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
-                      {categories.map((c) => (
+                      {builtInCategories.map((c) => (
                         <SelectItem key={c} value={c}>{c}</SelectItem>
                       ))}
+                      {customForType.length > 0 && (
+                        <>
+                          <div className="px-2 pt-2 pb-1">
+                            <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Custom</p>
+                          </div>
+                          {customForType.map((c) => (
+                            <SelectItem key={c.id} value={c.name}>
+                              <span className="mr-1.5">{c.emoji}</span>{c.name}
+                            </SelectItem>
+                          ))}
+                        </>
+                      )}
                     </SelectContent>
                   </Select>
                   <FormMessage />
+                  {/* Add category button */}
+                  <button
+                    type="button"
+                    onClick={() => setDialogOpen(true)}
+                    className="mt-1.5 flex items-center gap-1 text-xs font-medium text-primary hover:underline"
+                    data-testid="button-new-category"
+                  >
+                    <Plus className="w-3 h-3" />
+                    New category
+                  </button>
                 </FormItem>
               )}
             />
@@ -226,6 +386,13 @@ export default function AddTransaction() {
           </Button>
         </form>
       </Form>
+
+      <NewCategoryDialog
+        open={dialogOpen}
+        onClose={() => setDialogOpen(false)}
+        defaultType={form.watch("type")}
+        onSave={(name) => form.setValue("category", name)}
+      />
     </div>
   );
 }
