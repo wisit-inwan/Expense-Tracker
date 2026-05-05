@@ -5,6 +5,8 @@ import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from "recharts";
 import { CategoryIcon } from "@/components/category-icon";
 import { format } from "date-fns";
 import { motion } from "framer-motion";
+import { Banknote, Smartphone, Building2 } from "lucide-react";
+import { AccountType } from "@/lib/types";
 
 const COLORS = [
   "hsl(var(--chart-1))",
@@ -14,24 +16,23 @@ const COLORS = [
   "hsl(var(--chart-5))",
 ];
 
-export default function Dashboard() {
-  const { transactions } = useTransactions();
+const ACCOUNT_ICONS: Record<AccountType, React.ReactNode> = {
+  cash:    <Banknote className="w-4 h-4" />,
+  ewallet: <Smartphone className="w-4 h-4" />,
+  bank:    <Building2 className="w-4 h-4" />,
+};
 
-  const { totalIncome, totalExpense, balance } = useMemo(() => {
-    return transactions.reduce(
-      (acc, t) => {
-        if (t.type === "income") {
-          acc.totalIncome += t.amount;
-          acc.balance += t.amount;
-        } else {
-          acc.totalExpense += t.amount;
-          acc.balance -= t.amount;
-        }
-        return acc;
-      },
-      { totalIncome: 0, totalExpense: 0, balance: 0 }
-    );
-  }, [transactions]);
+const ACCOUNT_COLORS: Record<AccountType, string> = {
+  cash:    "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400",
+  ewallet: "bg-violet-100 text-violet-700 dark:bg-violet-900/30 dark:text-violet-400",
+  bank:    "bg-sky-100 text-sky-700 dark:bg-sky-900/30 dark:text-sky-400",
+};
+
+const formatCurrency = (amount: number) =>
+  `฿${amount.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+export default function Dashboard() {
+  const { transactions, accountBalances, totalBalance } = useTransactions();
 
   const expenseByCategory = useMemo(() => {
     const expenses = transactions.filter((t) => t.type === "expense");
@@ -39,7 +40,6 @@ export default function Dashboard() {
       acc[t.category] = (acc[t.category] || 0) + t.amount;
       return acc;
     }, {} as Record<string, number>);
-
     return Object.entries(grouped)
       .map(([name, value]) => ({ name, value }))
       .sort((a, b) => b.value - a.value);
@@ -47,25 +47,46 @@ export default function Dashboard() {
 
   const recentTransactions = transactions.slice(0, 5);
 
-  const formatCurrency = (amount: number) => {
-    return `฿${amount.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-  };
-
   return (
     <div className="p-6 space-y-6">
-      <header className="mb-8">
+      <header className="mb-2">
         <p className="text-sm font-medium text-muted-foreground uppercase tracking-wider mb-1">Total Balance</p>
-        <h1 className="text-4xl font-bold tracking-tight text-foreground">
-          {formatCurrency(balance)}
+        <h1 className="text-4xl font-bold tracking-tight text-foreground" data-testid="text-total-balance">
+          {formatCurrency(totalBalance)}
         </h1>
       </header>
 
+      {/* Per-account balance cards */}
+      <div className="grid grid-cols-3 gap-3">
+        {accountBalances.map((acc) => (
+          <motion.div
+            key={acc.account}
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            data-testid={`card-account-${acc.account}`}
+          >
+            <Card className="border-none shadow-sm bg-card">
+              <CardContent className="p-3">
+                <div className={`inline-flex p-1.5 rounded-lg mb-2 ${ACCOUNT_COLORS[acc.account]}`}>
+                  {ACCOUNT_ICONS[acc.account]}
+                </div>
+                <p className="text-[11px] font-medium text-muted-foreground mb-0.5">{acc.label}</p>
+                <p className="text-sm font-bold text-foreground leading-tight">
+                  {formatCurrency(acc.balance)}
+                </p>
+              </CardContent>
+            </Card>
+          </motion.div>
+        ))}
+      </div>
+
+      {/* Income / Expense summary */}
       <div className="grid grid-cols-2 gap-4">
         <Card className="border-none shadow-sm bg-secondary/50">
           <CardContent className="p-4">
             <p className="text-xs font-medium text-muted-foreground mb-1">Income</p>
             <p className="text-lg font-semibold text-emerald-600 dark:text-emerald-400">
-              +{formatCurrency(totalIncome)}
+              +{formatCurrency(accountBalances.reduce((s, a) => s + a.income, 0))}
             </p>
           </CardContent>
         </Card>
@@ -73,7 +94,7 @@ export default function Dashboard() {
           <CardContent className="p-4">
             <p className="text-xs font-medium text-muted-foreground mb-1">Expenses</p>
             <p className="text-lg font-semibold text-destructive">
-              -{formatCurrency(totalExpense)}
+              -{formatCurrency(accountBalances.reduce((s, a) => s + a.expense, 0))}
             </p>
           </CardContent>
         </Card>
@@ -102,9 +123,9 @@ export default function Dashboard() {
                       <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
                     ))}
                   </Pie>
-                  <Tooltip 
+                  <Tooltip
                     formatter={(value: number) => formatCurrency(value)}
-                    contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 12px rgba(0,0,0,0.1)' }}
+                    contentStyle={{ borderRadius: "8px", border: "none", boxShadow: "0 4px 12px rgba(0,0,0,0.1)" }}
                   />
                 </PieChart>
               </ResponsiveContainer>
@@ -123,18 +144,25 @@ export default function Dashboard() {
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: i * 0.1 }}
               className="flex items-center justify-between p-3 rounded-2xl bg-card border border-border shadow-sm"
+              data-testid={`row-transaction-${t.id}`}
             >
               <div className="flex items-center gap-3">
-                <div className={`p-2 rounded-xl ${t.type === 'income' ? 'bg-emerald-100 text-emerald-600 dark:bg-emerald-900/30 dark:text-emerald-400' : 'bg-secondary text-primary'}`}>
+                <div className={`p-2 rounded-xl ${t.type === "income" ? "bg-emerald-100 text-emerald-600 dark:bg-emerald-900/30 dark:text-emerald-400" : "bg-secondary text-primary"}`}>
                   <CategoryIcon category={t.category} className="w-5 h-5" />
                 </div>
                 <div>
                   <p className="font-medium text-sm text-foreground">{t.description}</p>
-                  <p className="text-xs text-muted-foreground">{format(new Date(t.date), "MMM d, yyyy")}</p>
+                  <div className="flex items-center gap-1.5 mt-0.5">
+                    <span className={`inline-flex items-center gap-1 text-[10px] font-medium px-1.5 py-0.5 rounded-full ${ACCOUNT_COLORS[t.account]}`}>
+                      {ACCOUNT_ICONS[t.account]}
+                      {t.account === "ewallet" ? "E-Wallet" : t.account === "bank" ? "Bank" : "Cash"}
+                    </span>
+                    <p className="text-xs text-muted-foreground">{format(new Date(t.date), "MMM d")}</p>
+                  </div>
                 </div>
               </div>
-              <p className={`font-semibold text-sm ${t.type === 'income' ? 'text-emerald-600 dark:text-emerald-400' : 'text-foreground'}`}>
-                {t.type === 'income' ? '+' : '-'}{formatCurrency(t.amount)}
+              <p className={`font-semibold text-sm ${t.type === "income" ? "text-emerald-600 dark:text-emerald-400" : "text-foreground"}`}>
+                {t.type === "income" ? "+" : "-"}{formatCurrency(t.amount)}
               </p>
             </motion.div>
           ))}

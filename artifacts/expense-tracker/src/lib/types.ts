@@ -1,5 +1,7 @@
 export type TransactionType = 'income' | 'expense';
 
+export type AccountType = 'cash' | 'ewallet' | 'bank';
+
 export type IncomeCategory = 'Salary' | 'Freelance' | 'Investment' | 'Gift' | 'Other';
 export type ExpenseCategory = 'Food' | 'Transport' | 'Shopping' | 'Entertainment' | 'Health' | 'Bills' | 'Education' | 'Other';
 
@@ -11,5 +13,12 @@ export interface Transaction {
   amount: number;
   description: string;
   category: Category;
-  date: string; // ISO string
+  date: string;
+  account: AccountType;
 }
+
+export const ACCOUNT_LABELS: Record<AccountType, string> = {
+  cash: 'Cash',
+  ewallet: 'E-Wallet',
+  bank: 'Bank',
+};
