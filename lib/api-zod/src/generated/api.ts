@@ -14,3 +14,105 @@ import * as zod from "zod";
 export const HealthCheckResponse = zod.object({
   status: zod.string(),
 });
+
+/**
+ * @summary List transactions for the authenticated user
+ */
+export const ListTransactionsResponseItem = zod.object({
+  id: zod.string(),
+  userId: zod.string(),
+  type: zod.string(),
+  amount: zod.string(),
+  description: zod.string(),
+  category: zod.string().nullish(),
+  date: zod.string(),
+  account: zod.string(),
+  toAccount: zod.string().nullish(),
+  createdAt: zod.string(),
+});
+export const ListTransactionsResponse = zod.array(ListTransactionsResponseItem);
+
+/**
+ * @summary Create a new transaction
+ */
+export const CreateTransactionBody = zod.object({
+  type: zod.string(),
+  amount: zod.string(),
+  description: zod.string(),
+  category: zod.string().nullish(),
+  date: zod.string(),
+  account: zod.string(),
+  toAccount: zod.string().nullish(),
+});
+
+/**
+ * @summary Delete a transaction
+ */
+export const DeleteTransactionParams = zod.object({
+  id: zod.coerce.string(),
+});
+
+/**
+ * @summary List custom categories for the authenticated user
+ */
+export const ListCustomCategoriesResponseItem = zod.object({
+  id: zod.string(),
+  userId: zod.string(),
+  name: zod.string(),
+  emoji: zod.string(),
+  type: zod.string(),
+  createdAt: zod.string(),
+});
+export const ListCustomCategoriesResponse = zod.array(
+  ListCustomCategoriesResponseItem,
+);
+
+/**
+ * @summary Create a custom category
+ */
+export const CreateCustomCategoryBody = zod.object({
+  name: zod.string(),
+  emoji: zod.string(),
+  type: zod.string(),
+});
+
+/**
+ * @summary Delete a custom category
+ */
+export const DeleteCustomCategoryParams = zod.object({
+  id: zod.coerce.string(),
+});
+
+/**
+ * @summary List budgets for the authenticated user
+ */
+export const ListBudgetsResponseItem = zod.object({
+  userId: zod.string(),
+  category: zod.string(),
+  limitAmount: zod.string(),
+});
+export const ListBudgetsResponse = zod.array(ListBudgetsResponseItem);
+
+/**
+ * @summary Set budget limit for a category
+ */
+export const SetBudgetParams = zod.object({
+  category: zod.coerce.string(),
+});
+
+export const SetBudgetBody = zod.object({
+  limitAmount: zod.string(),
+});
+
+export const SetBudgetResponse = zod.object({
+  userId: zod.string(),
+  category: zod.string(),
+  limitAmount: zod.string(),
+});
+
+/**
+ * @summary Delete budget limit for a category
+ */
+export const DeleteBudgetParams = zod.object({
+  category: zod.coerce.string(),
+});

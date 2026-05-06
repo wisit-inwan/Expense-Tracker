@@ -28,5 +28,15 @@ localPort = 8081
 externalPort = 80
 
 [[ports]]
+localPort = 8082
+externalPort = 3001
+
+[[ports]]
 localPort = 25762
 externalPort = 3000
+
+[userenv]
+
+[userenv.shared]
+NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY = "pk_test_aGFyZHktY29yZ2ktNjAuY2xlcmsuYWNjb3VudHMuZGV2JA"
+CLERK_SECRET_KEY = "sk_test_d4mdI5yEpoU9VYTKGxZCW0DAm9uSq3WBSDDV1cGNVS"

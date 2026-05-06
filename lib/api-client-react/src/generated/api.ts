@@ -5,18 +5,29 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import type {
+  MutationFunction,
   QueryFunction,
   QueryKey,
+  UseMutationOptions,
+  UseMutationResult,
   UseQueryOptions,
   UseQueryResult,
 } from "@tanstack/react-query";
 
-import type { HealthStatus } from "./api.schemas";
+import type {
+  BudgetItem,
+  CreateCustomCategoryBody,
+  CreateTransactionBody,
+  CustomCategoryItem,
+  HealthStatus,
+  SetBudgetBody,
+  TransactionItem,
+} from "./api.schemas";
 
 import { customFetch } from "../custom-fetch";
-import type { ErrorType } from "../custom-fetch";
+import type { ErrorType, BodyType } from "../custom-fetch";
 
 type AwaitedInput<T> = PromiseLike<T> | T;
 
@@ -99,3 +110,740 @@ export function useHealthCheck<
 
   return { ...query, queryKey: queryOptions.queryKey };
 }
+
+/**
+ * @summary List transactions for the authenticated user
+ */
+export const getListTransactionsUrl = () => {
+  return `/api/transactions`;
+};
+
+export const listTransactions = async (
+  options?: RequestInit,
+): Promise<TransactionItem[]> => {
+  return customFetch<TransactionItem[]>(getListTransactionsUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListTransactionsQueryKey = () => {
+  return [`/api/transactions`] as const;
+};
+
+export const getListTransactionsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listTransactions>>,
+  TError = ErrorType<void>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof listTransactions>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListTransactionsQueryKey();
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof listTransactions>>
+  > = ({ signal }) => listTransactions({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listTransactions>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListTransactionsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listTransactions>>
+>;
+export type ListTransactionsQueryError = ErrorType<void>;
+
+/**
+ * @summary List transactions for the authenticated user
+ */
+
+export function useListTransactions<
+  TData = Awaited<ReturnType<typeof listTransactions>>,
+  TError = ErrorType<void>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof listTransactions>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListTransactionsQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Create a new transaction
+ */
+export const getCreateTransactionUrl = () => {
+  return `/api/transactions`;
+};
+
+export const createTransaction = async (
+  createTransactionBody: CreateTransactionBody,
+  options?: RequestInit,
+): Promise<TransactionItem> => {
+  return customFetch<TransactionItem>(getCreateTransactionUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(createTransactionBody),
+  });
+};
+
+export const getCreateTransactionMutationOptions = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createTransaction>>,
+    TError,
+    { data: BodyType<CreateTransactionBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createTransaction>>,
+  TError,
+  { data: BodyType<CreateTransactionBody> },
+  TContext
+> => {
+  const mutationKey = ["createTransaction"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createTransaction>>,
+    { data: BodyType<CreateTransactionBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return createTransaction(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreateTransactionMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createTransaction>>
+>;
+export type CreateTransactionMutationBody = BodyType<CreateTransactionBody>;
+export type CreateTransactionMutationError = ErrorType<void>;
+
+/**
+ * @summary Create a new transaction
+ */
+export const useCreateTransaction = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createTransaction>>,
+    TError,
+    { data: BodyType<CreateTransactionBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof createTransaction>>,
+  TError,
+  { data: BodyType<CreateTransactionBody> },
+  TContext
+> => {
+  return useMutation(getCreateTransactionMutationOptions(options));
+};
+
+/**
+ * @summary Delete a transaction
+ */
+export const getDeleteTransactionUrl = (id: string) => {
+  return `/api/transactions/${id}`;
+};
+
+export const deleteTransaction = async (
+  id: string,
+  options?: RequestInit,
+): Promise<void> => {
+  return customFetch<void>(getDeleteTransactionUrl(id), {
+    ...options,
+    method: "DELETE",
+  });
+};
+
+export const getDeleteTransactionMutationOptions = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteTransaction>>,
+    TError,
+    { id: string },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deleteTransaction>>,
+  TError,
+  { id: string },
+  TContext
+> => {
+  const mutationKey = ["deleteTransaction"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deleteTransaction>>,
+    { id: string }
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return deleteTransaction(id, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type DeleteTransactionMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deleteTransaction>>
+>;
+
+export type DeleteTransactionMutationError = ErrorType<void>;
+
+/**
+ * @summary Delete a transaction
+ */
+export const useDeleteTransaction = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteTransaction>>,
+    TError,
+    { id: string },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof deleteTransaction>>,
+  TError,
+  { id: string },
+  TContext
+> => {
+  return useMutation(getDeleteTransactionMutationOptions(options));
+};
+
+/**
+ * @summary List custom categories for the authenticated user
+ */
+export const getListCustomCategoriesUrl = () => {
+  return `/api/custom-categories`;
+};
+
+export const listCustomCategories = async (
+  options?: RequestInit,
+): Promise<CustomCategoryItem[]> => {
+  return customFetch<CustomCategoryItem[]>(getListCustomCategoriesUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListCustomCategoriesQueryKey = () => {
+  return [`/api/custom-categories`] as const;
+};
+
+export const getListCustomCategoriesQueryOptions = <
+  TData = Awaited<ReturnType<typeof listCustomCategories>>,
+  TError = ErrorType<void>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof listCustomCategories>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListCustomCategoriesQueryKey();
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof listCustomCategories>>
+  > = ({ signal }) => listCustomCategories({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listCustomCategories>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListCustomCategoriesQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listCustomCategories>>
+>;
+export type ListCustomCategoriesQueryError = ErrorType<void>;
+
+/**
+ * @summary List custom categories for the authenticated user
+ */
+
+export function useListCustomCategories<
+  TData = Awaited<ReturnType<typeof listCustomCategories>>,
+  TError = ErrorType<void>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof listCustomCategories>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListCustomCategoriesQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Create a custom category
+ */
+export const getCreateCustomCategoryUrl = () => {
+  return `/api/custom-categories`;
+};
+
+export const createCustomCategory = async (
+  createCustomCategoryBody: CreateCustomCategoryBody,
+  options?: RequestInit,
+): Promise<CustomCategoryItem> => {
+  return customFetch<CustomCategoryItem>(getCreateCustomCategoryUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(createCustomCategoryBody),
+  });
+};
+
+export const getCreateCustomCategoryMutationOptions = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createCustomCategory>>,
+    TError,
+    { data: BodyType<CreateCustomCategoryBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createCustomCategory>>,
+  TError,
+  { data: BodyType<CreateCustomCategoryBody> },
+  TContext
+> => {
+  const mutationKey = ["createCustomCategory"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createCustomCategory>>,
+    { data: BodyType<CreateCustomCategoryBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return createCustomCategory(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreateCustomCategoryMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createCustomCategory>>
+>;
+export type CreateCustomCategoryMutationBody =
+  BodyType<CreateCustomCategoryBody>;
+export type CreateCustomCategoryMutationError = ErrorType<void>;
+
+/**
+ * @summary Create a custom category
+ */
+export const useCreateCustomCategory = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createCustomCategory>>,
+    TError,
+    { data: BodyType<CreateCustomCategoryBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof createCustomCategory>>,
+  TError,
+  { data: BodyType<CreateCustomCategoryBody> },
+  TContext
+> => {
+  return useMutation(getCreateCustomCategoryMutationOptions(options));
+};
+
+/**
+ * @summary Delete a custom category
+ */
+export const getDeleteCustomCategoryUrl = (id: string) => {
+  return `/api/custom-categories/${id}`;
+};
+
+export const deleteCustomCategory = async (
+  id: string,
+  options?: RequestInit,
+): Promise<void> => {
+  return customFetch<void>(getDeleteCustomCategoryUrl(id), {
+    ...options,
+    method: "DELETE",
+  });
+};
+
+export const getDeleteCustomCategoryMutationOptions = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteCustomCategory>>,
+    TError,
+    { id: string },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deleteCustomCategory>>,
+  TError,
+  { id: string },
+  TContext
+> => {
+  const mutationKey = ["deleteCustomCategory"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deleteCustomCategory>>,
+    { id: string }
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return deleteCustomCategory(id, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type DeleteCustomCategoryMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deleteCustomCategory>>
+>;
+
+export type DeleteCustomCategoryMutationError = ErrorType<void>;
+
+/**
+ * @summary Delete a custom category
+ */
+export const useDeleteCustomCategory = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteCustomCategory>>,
+    TError,
+    { id: string },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof deleteCustomCategory>>,
+  TError,
+  { id: string },
+  TContext
+> => {
+  return useMutation(getDeleteCustomCategoryMutationOptions(options));
+};
+
+/**
+ * @summary List budgets for the authenticated user
+ */
+export const getListBudgetsUrl = () => {
+  return `/api/budgets`;
+};
+
+export const listBudgets = async (
+  options?: RequestInit,
+): Promise<BudgetItem[]> => {
+  return customFetch<BudgetItem[]>(getListBudgetsUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListBudgetsQueryKey = () => {
+  return [`/api/budgets`] as const;
+};
+
+export const getListBudgetsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listBudgets>>,
+  TError = ErrorType<void>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof listBudgets>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListBudgetsQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listBudgets>>> = ({
+    signal,
+  }) => listBudgets({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listBudgets>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListBudgetsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listBudgets>>
+>;
+export type ListBudgetsQueryError = ErrorType<void>;
+
+/**
+ * @summary List budgets for the authenticated user
+ */
+
+export function useListBudgets<
+  TData = Awaited<ReturnType<typeof listBudgets>>,
+  TError = ErrorType<void>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof listBudgets>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListBudgetsQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Set budget limit for a category
+ */
+export const getSetBudgetUrl = (category: string) => {
+  return `/api/budgets/${category}`;
+};
+
+export const setBudget = async (
+  category: string,
+  setBudgetBody: SetBudgetBody,
+  options?: RequestInit,
+): Promise<BudgetItem> => {
+  return customFetch<BudgetItem>(getSetBudgetUrl(category), {
+    ...options,
+    method: "PUT",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(setBudgetBody),
+  });
+};
+
+export const getSetBudgetMutationOptions = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof setBudget>>,
+    TError,
+    { category: string; data: BodyType<SetBudgetBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof setBudget>>,
+  TError,
+  { category: string; data: BodyType<SetBudgetBody> },
+  TContext
+> => {
+  const mutationKey = ["setBudget"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof setBudget>>,
+    { category: string; data: BodyType<SetBudgetBody> }
+  > = (props) => {
+    const { category, data } = props ?? {};
+
+    return setBudget(category, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type SetBudgetMutationResult = NonNullable<
+  Awaited<ReturnType<typeof setBudget>>
+>;
+export type SetBudgetMutationBody = BodyType<SetBudgetBody>;
+export type SetBudgetMutationError = ErrorType<void>;
+
+/**
+ * @summary Set budget limit for a category
+ */
+export const useSetBudget = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof setBudget>>,
+    TError,
+    { category: string; data: BodyType<SetBudgetBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof setBudget>>,
+  TError,
+  { category: string; data: BodyType<SetBudgetBody> },
+  TContext
+> => {
+  return useMutation(getSetBudgetMutationOptions(options));
+};
+
+/**
+ * @summary Delete budget limit for a category
+ */
+export const getDeleteBudgetUrl = (category: string) => {
+  return `/api/budgets/${category}`;
+};
+
+export const deleteBudget = async (
+  category: string,
+  options?: RequestInit,
+): Promise<void> => {
+  return customFetch<void>(getDeleteBudgetUrl(category), {
+    ...options,
+    method: "DELETE",
+  });
+};
+
+export const getDeleteBudgetMutationOptions = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteBudget>>,
+    TError,
+    { category: string },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deleteBudget>>,
+  TError,
+  { category: string },
+  TContext
+> => {
+  const mutationKey = ["deleteBudget"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deleteBudget>>,
+    { category: string }
+  > = (props) => {
+    const { category } = props ?? {};
+
+    return deleteBudget(category, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type DeleteBudgetMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deleteBudget>>
+>;
+
+export type DeleteBudgetMutationError = ErrorType<void>;
+
+/**
+ * @summary Delete budget limit for a category
+ */
+export const useDeleteBudget = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteBudget>>,
+    TError,
+    { category: string },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof deleteBudget>>,
+  TError,
+  { category: string },
+  TContext
+> => {
+  return useMutation(getDeleteBudgetMutationOptions(options));
+};

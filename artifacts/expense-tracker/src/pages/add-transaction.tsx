@@ -74,10 +74,10 @@ function NewCategoryDialog({
   const { addCustomCategory } = useTransactions();
   const { toast } = useToast();
 
-  function handleSave() {
+  async function handleSave() {
     const trimmed = name.trim();
     if (!trimmed) return;
-    addCustomCategory({ name: trimmed, emoji, type: catType });
+    await addCustomCategory({ name: trimmed, emoji, type: catType });
     toast({ title: "Category created", description: `"${trimmed}" has been added.` });
     onSave(trimmed);
     setName("");
@@ -196,8 +196,8 @@ export default function AddTransaction() {
     (c) => c.type === type || c.type === "both"
   );
 
-  function onSubmit(values: z.infer<typeof formSchema>) {
-    addTransaction({
+  async function onSubmit(values: z.infer<typeof formSchema>) {
+    await addTransaction({
       type: values.type,
       amount: values.amount,
       description: values.description,
@@ -211,7 +211,7 @@ export default function AddTransaction() {
       description: "Your transaction has been recorded successfully.",
     });
 
-    setLocation("/");
+    setLocation("/dashboard");
   }
 
   return (

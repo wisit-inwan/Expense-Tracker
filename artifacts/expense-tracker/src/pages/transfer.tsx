@@ -103,8 +103,8 @@ export default function Transfer() {
   const fromAccount = form.watch("fromAccount");
   const toAccount   = form.watch("toAccount");
 
-  function onSubmit(values: z.infer<typeof formSchema>) {
-    addTransaction({
+  async function onSubmit(values: z.infer<typeof formSchema>) {
+    await addTransaction({
       type: "transfer",
       amount: values.amount,
       description: values.description,
@@ -120,7 +120,7 @@ export default function Transfer() {
       } to ${ACCOUNTS.find((a) => a.value === values.toAccount)?.label}.`,
     });
 
-    setLocation("/");
+    setLocation("/dashboard");
   }
 
   return (

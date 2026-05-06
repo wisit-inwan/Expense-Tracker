@@ -1,6 +1,19 @@
-import React, { createContext, useContext, useState, useMemo, ReactNode } from "react";
+import React, { createContext, useContext, useMemo, ReactNode } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import {
+  useListTransactions,
+  useCreateTransaction,
+  useDeleteTransaction,
+  useListCustomCategories,
+  useCreateCustomCategory,
+  useListBudgets,
+  useSetBudget,
+  useDeleteBudget,
+  getListTransactionsQueryKey,
+  getListCustomCategoriesQueryKey,
+  getListBudgetsQueryKey,
+} from "@workspace/api-client-react";
 import { Transaction, AccountType, ExpenseCategory, BudgetLimits, CustomCategory } from "./types";
-import { initialTransactions } from "./mock-data";
 
 export interface AccountBalance {
   account: AccountType;
@@ -19,14 +32,16 @@ export interface CategorySpending {
 
 interface TransactionContextType {
   transactions: Transaction[];
-  addTransaction: (transaction: Omit<Transaction, "id">) => void;
+  isLoading: boolean;
+  addTransaction: (transaction: Omit<Transaction, "id">) => Promise<void>;
+  deleteTransaction: (id: string) => Promise<void>;
   accountBalances: AccountBalance[];
   totalBalance: number;
   budgets: BudgetLimits;
-  setBudget: (category: ExpenseCategory, limit: number | undefined) => void;
+  setBudget: (category: ExpenseCategory, limit: number | undefined) => Promise<void>;
   currentMonthSpending: CategorySpending[];
   customCategories: CustomCategory[];
-  addCustomCategory: (cat: Omit<CustomCategory, "id">) => void;
+  addCustomCategory: (cat: Omit<CustomCategory, "id">) => Promise<void>;
 }
 
 const TransactionContext = createContext<TransactionContextType | undefined>(undefined);
@@ -37,46 +52,104 @@ const ACCOUNT_CONFIG: { account: AccountType; label: string }[] = [
   { account: "bank",    label: "Bank" },
 ];
 
-const DEFAULT_BUDGETS: BudgetLimits = {
-  Food:          3000,
-  Transport:     1000,
-  Shopping:      5000,
-  Entertainment: 2000,
-  Health:        1500,
-  Bills:         3000,
-  Education:     3000,
-};
-
 const BUILT_IN_EXPENSE_CATEGORIES: ExpenseCategory[] = [
   "Food", "Transport", "Shopping", "Entertainment", "Health", "Bills", "Education", "Other",
 ];
 
+function toTransaction(row: {
+  id: string;
+  type: string;
+  amount: string;
+  description: string;
+  category?: string | null;
+  date: string;
+  account: string;
+  toAccount?: string | null;
+}): Transaction {
+  return {
+    id: row.id,
+    type: row.type as Transaction["type"],
+    amount: parseFloat(row.amount),
+    description: row.description,
+    category: row.category ?? undefined,
+    date: row.date,
+    account: row.account as AccountType,
+    toAccount: row.toAccount as AccountType | undefined,
+  };
+}
+
 export function TransactionProvider({ children }: { children: ReactNode }) {
-  const [transactions, setTransactions] = useState<Transaction[]>(initialTransactions);
-  const [budgets, setBudgets] = useState<BudgetLimits>(DEFAULT_BUDGETS);
-  const [customCategories, setCustomCategories] = useState<CustomCategory[]>([]);
+  const qc = useQueryClient();
 
-  const addTransaction = (transaction: Omit<Transaction, "id">) => {
-    setTransactions((prev) => [
-      { ...transaction, id: Math.random().toString(36).substring(2, 9) },
-      ...prev,
-    ]);
-  };
+  const { data: rawTransactions = [], isLoading: txLoading } = useListTransactions();
+  const { data: rawCategories = [], isLoading: catLoading } = useListCustomCategories();
+  const { data: rawBudgets = [] } = useListBudgets();
 
-  const setBudget = (category: ExpenseCategory, limit: number | undefined) => {
-    setBudgets((prev) => {
-      const next = { ...prev };
-      if (limit === undefined) delete next[category];
-      else next[category] = limit;
-      return next;
+  const createTxMutation = useCreateTransaction();
+  const deleteTxMutation = useDeleteTransaction();
+  const createCatMutation = useCreateCustomCategory();
+  const setBudgetMutation = useSetBudget();
+  const deleteBudgetMutation = useDeleteBudget();
+
+  const transactions = useMemo<Transaction[]>(
+    () => rawTransactions.map(toTransaction),
+    [rawTransactions]
+  );
+
+  const customCategories = useMemo<CustomCategory[]>(
+    () =>
+      rawCategories.map((c) => ({
+        id: c.id,
+        name: c.name,
+        emoji: c.emoji,
+        type: c.type as CustomCategory["type"],
+      })),
+    [rawCategories]
+  );
+
+  const budgets = useMemo<BudgetLimits>(() => {
+    const result: BudgetLimits = {};
+    for (const b of rawBudgets) {
+      result[b.category as ExpenseCategory] = parseFloat(b.limitAmount);
+    }
+    return result;
+  }, [rawBudgets]);
+
+  const addTransaction = async (transaction: Omit<Transaction, "id">): Promise<void> => {
+    await createTxMutation.mutateAsync({
+      data: {
+        type: transaction.type,
+        amount: String(transaction.amount),
+        description: transaction.description,
+        category: transaction.category ?? null,
+        date: transaction.date,
+        account: transaction.account,
+        toAccount: transaction.toAccount ?? null,
+      },
     });
+    await qc.invalidateQueries({ queryKey: getListTransactionsQueryKey() });
   };
 
-  const addCustomCategory = (cat: Omit<CustomCategory, "id">) => {
-    setCustomCategories((prev) => [
-      ...prev,
-      { ...cat, id: Math.random().toString(36).substring(2, 9) },
-    ]);
+  const deleteTransaction = async (id: string): Promise<void> => {
+    await deleteTxMutation.mutateAsync({ id });
+    await qc.invalidateQueries({ queryKey: getListTransactionsQueryKey() });
+  };
+
+  const setBudget = async (category: ExpenseCategory, limit: number | undefined): Promise<void> => {
+    if (limit === undefined) {
+      await deleteBudgetMutation.mutateAsync({ category });
+    } else {
+      await setBudgetMutation.mutateAsync({
+        category,
+        data: { limitAmount: String(limit) },
+      });
+    }
+    await qc.invalidateQueries({ queryKey: getListBudgetsQueryKey() });
+  };
+
+  const addCustomCategory = async (cat: Omit<CustomCategory, "id">): Promise<void> => {
+    await createCatMutation.mutateAsync({ data: cat });
+    await qc.invalidateQueries({ queryKey: getListCustomCategoriesQueryKey() });
   };
 
   const accountBalances = useMemo<AccountBalance[]>(() => {
@@ -126,10 +199,13 @@ export function TransactionProvider({ children }: { children: ReactNode }) {
     });
   }, [transactions, budgets]);
 
+  const isLoading = txLoading || catLoading;
+
   return (
     <TransactionContext.Provider
       value={{
-        transactions, addTransaction,
+        transactions, isLoading,
+        addTransaction, deleteTransaction,
         accountBalances, totalBalance,
         budgets, setBudget, currentMonthSpending,
         customCategories, addCustomCategory,

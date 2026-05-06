@@ -8,3 +8,51 @@
 export interface HealthStatus {
   status: string;
 }
+
+export interface TransactionItem {
+  id: string;
+  userId: string;
+  type: string;
+  amount: string;
+  description: string;
+  category?: string | null;
+  date: string;
+  account: string;
+  toAccount?: string | null;
+  createdAt: string;
+}
+
+export interface CreateTransactionBody {
+  type: string;
+  amount: string;
+  description: string;
+  category?: string | null;
+  date: string;
+  account: string;
+  toAccount?: string | null;
+}
+
+export interface CustomCategoryItem {
+  id: string;
+  userId: string;
+  name: string;
+  emoji: string;
+  type: string;
+  createdAt: string;
+}
+
+export interface CreateCustomCategoryBody {
+  name: string;
+  emoji: string;
+  type: string;
+}
+
+export interface BudgetItem {
+  userId: string;
+  category: string;
+  limitAmount: string;
+}
+
+export interface SetBudgetBody {
+  limitAmount: string;
+}

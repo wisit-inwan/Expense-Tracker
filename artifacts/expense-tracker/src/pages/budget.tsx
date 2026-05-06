@@ -51,10 +51,10 @@ export default function Budget() {
     setInputVal(current !== undefined ? String(current) : "");
   }
 
-  function confirmEdit(category: ExpenseCategory) {
+  async function confirmEdit(category: ExpenseCategory) {
     const val = parseFloat(inputVal);
-    if (!isNaN(val) && val > 0) setBudget(category, val);
-    else if (inputVal.trim() === "") setBudget(category, undefined);
+    if (!isNaN(val) && val > 0) await setBudget(category, val);
+    else if (inputVal.trim() === "") await setBudget(category, undefined);
     setEditing(null);
   }
 
